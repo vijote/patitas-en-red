@@ -119,18 +119,24 @@ export function PostForm({ kind, onCancel, onSubmit }: Props) {
     if (!pos) return setErr('Falta marcar el lugar en el mapa.');
     const f = new FormData(e.currentTarget as HTMLFormElement);
     setBusy(true);
-    await onSubmit({
-      kind,
-      category: String(f.get('category')),
-      name: String(f.get('name')).trim(),
-      title: String(f.get('title')).trim(),
-      details: String(f.get('details')).trim(),
-      zone: String(f.get('zone')),
-      contact: String(f.get('contact')).trim(),
-      urgent: f.get('urgent') === 'on',
-      ...pos,
-    }, photos.map((p) => p.blob));
-    setBusy(false);
+    setErr('');
+    try {
+      await onSubmit({
+        kind,
+        category: String(f.get('category')),
+        name: String(f.get('name')).trim(),
+        title: String(f.get('title')).trim(),
+        details: String(f.get('details')).trim(),
+        zone: String(f.get('zone')),
+        contact: String(f.get('contact')).trim(),
+        urgent: f.get('urgent') === 'on',
+        ...pos,
+      }, photos.map((p) => p.blob));
+    } catch {
+      setErr('No pudimos publicar el aviso ahora. Probá de nuevo.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (

@@ -1,5 +1,5 @@
-/** Fotos por aviso (menos tráfico: pocas y livianas). */
-export const MAX_PHOTOS = 3;
+/** Fotos por aviso (hasta 4, livianas). */
+export const MAX_PHOTOS = 4;
 const MAX_SIDE = 1280; // lado mayor en píxeles
 const QUALITY = 0.78;
 

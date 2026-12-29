@@ -7,6 +7,7 @@ import { PostForm } from './components/PostForm';
 import { PostList } from './components/PostList';
 import { makeMatcher } from './search';
 import { ShareDialog } from './components/ShareDialog';
+import { FeedbackDialog } from './components/FeedbackDialog';
 import puente from './assets/puente.webp';
 import huellas from './assets/huellas.webp';
 import { categoryLabel, type Kind, type NewPost, type Post } from './types';
@@ -36,6 +37,7 @@ export function App() {
   const [formKind, setFormKind] = useState<Kind | null>(null);
   const [toast, setToast] = useState('');
   const [sharePost, setSharePost] = useState<Post | null>(null);
+  const [showFeedback, setShowFeedback] = useState(false);
   const [ask, setAsk] = useState<{ title: string; text: string; label: string; danger?: boolean; run: () => Promise<void> } | null>(null);
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
   const [showDock, setShowDock] = useState(false);
@@ -115,13 +117,17 @@ export function App() {
   };
 
   const submit = async (np: NewPost, photos: Blob[]) => {
-    const p = await createPost(np, photos);
+    const { post, failedPhotos } = await createPost(np, photos);
     setFormKind(null);
     // se limpian los filtros para que el aviso nuevo seguro se vea
     setTab('all'); setCategory(''); setZone(''); setQuery(''); setOnlyMine(false);
     await reload();
-    showOnMap(p.id);
-    say('¡Listo! Tu aviso ya está publicado.');
+    showOnMap(post.id);
+    say(
+      failedPhotos > 0
+        ? 'Tu aviso se publicó, pero algunas fotos no se pudieron subir.'
+        : '¡Listo! Tu aviso ya está publicado.',
+    );
   };
   const resolve = (id: string) =>
     setAsk({
@@ -180,6 +186,9 @@ export function App() {
           <button class="link" onClick={() => copyOrShare('Patitas en Red', location.href).then((c) => c && say('Link copiado.'))}>
             Compartir la página
           </button>
+          <button class="link" onClick={() => setShowFeedback(true)}>
+            Enviar comentarios
+          </button>
         </p>
       </header>
 
@@ -230,6 +239,15 @@ export function App() {
         />
       )}
       {sharePost && <ShareDialog post={sharePost} onClose={() => setSharePost(null)} say={say} />}
+      {showFeedback && (
+        <FeedbackDialog
+          onClose={() => setShowFeedback(false)}
+          onSent={() => {
+            setShowFeedback(false);
+            say('¡Gracias por tus comentarios!');
+          }}
+        />
+      )}
       {formKind && <PostForm kind={formKind} onCancel={() => setFormKind(null)} onSubmit={submit} />}
       {toast && <div class="toast" role="status">{toast}</div>}
     </>

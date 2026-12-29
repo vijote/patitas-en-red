@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { loadPhotos } from '../api';
+import { imageUrl } from '../api';
 import { contactWhatsappUrl, normalizePhone } from '../share';
 import { PhotoViewer } from './PhotoViewer';
 import { KIND_LABEL, categoryLabel, type Post } from '../types';
@@ -26,21 +26,9 @@ export function PostCard({ post: p, selected, mine, onSelect, onResolve, onDelet
   const phone = normalizePhone(p.contact);
 
   // Las fotos NO se piden al entrar a la página: recién cuando se toca "Ver fotos".
-  const [urls, setUrls] = useState<string[] | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [showPhotos, setShowPhotos] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
-  const showPhotos = async () => {
-    setLoading(true);
-    setFailed(false);
-    try {
-      setUrls(await loadPhotos(p.id));
-    } catch {
-      setFailed(true);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const urls = showPhotos ? p.images.map((img) => imageUrl(img.url)) : null;
   return (
     <article id={`aviso-${p.id}`} class={`card card-${p.kind}${selected ? ' card-sel' : ''}`}>
       <div class="tags">
@@ -50,12 +38,11 @@ export function PostCard({ post: p, selected, mine, onSelect, onResolve, onDelet
       <h3>{p.title}</h3>
       <p><strong>Dónde:</strong> {p.zone} · {categoryLabel(p.category)}</p>
       {p.details && <p>{p.details}</p>}
-      {p.photos > 0 && !urls && (
+      {p.images.length > 0 && !urls && (
         <p>
-          <button class="btn btn-ghost" onClick={showPhotos} disabled={loading}>
-            {loading ? 'Cargando…' : p.photos === 1 ? 'Ver la foto' : `Ver fotos (${p.photos})`}
+          <button class="btn btn-ghost" onClick={() => setShowPhotos(true)}>
+            {p.images.length === 1 ? 'Ver la foto' : `Ver fotos (${p.images.length})`}
           </button>
-          {failed && <span class="error"> No pudimos cargar las fotos. Probá de nuevo.</span>}
         </p>
       )}
       {urls && (

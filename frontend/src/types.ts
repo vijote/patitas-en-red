@@ -27,6 +27,14 @@ export const ZONES = [
   'Otra zona',
 ] as const;
 
+export interface PostImage {
+  id: string;
+  url: string;
+  contentType: string;
+  sizeBytes: number;
+  createdAt: number;
+}
+
 export interface Post {
   id: string; // numérico, lo asigna el backend
   name: string; // nombre de quien publica (para saludarlo por WhatsApp)
@@ -39,11 +47,11 @@ export interface Post {
   lng: number;
   contact: string; // teléfono, puede ser vacío
   urgent: boolean;
-  photos: number; // cantidad de fotos (0 a 3). Las fotos NO viajan con el aviso: se piden aparte
+  images: PostImage[];
   createdAt: number; // ms
 }
 
-export type NewPost = Omit<Post, 'id' | 'createdAt' | 'photos'>;
+export type NewPost = Omit<Post, 'id' | 'createdAt' | 'images'>;
 
 export const categoryLabel = (id: string) =>
   CATEGORIES.find((c) => c.id === id)?.label ?? id;
