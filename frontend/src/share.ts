@@ -1,3 +1,5 @@
+import huellasUrl from './assets/huellas.webp';
+import puenteUrl from './assets/puente.webp';
 import { categoryLabel, KIND_LABEL, type Post } from './types';
 
 /** Link directo a un aviso: abre la página y lo deja a la vista. */
@@ -92,65 +94,144 @@ function pill(ctx: CanvasRenderingContext2D, x: number, y: number, text: string,
   return x + w + 16;
 }
 
-export async function renderStory(p: Post): Promise<Blob> {
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d')!;
-  const maxW = W - MARGIN * 2;
+const loadImage = (src: string, cors = false) =>
+  new Promise<HTMLImageElement>((ok, fail) => {
+    const img = new Image();
+    if (cors) img.crossOrigin = 'anonymous'; // hace falta si la foto viene de otro origen
+    img.onload = () => ok(img);
+    img.onerror = () => fail(new Error('No se pudo cargar la imagen'));
+    img.src = src;
+  });
 
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, W, H);
-  try {
-    const img = await loadBackground();
-    ctx.drawImage(img, 0, 0, W, H); // el fondo ya es 9:16
-  } catch { /* sin fondo igual sirve */ }
+interface TextLayout {
+  top: number; // y donde empiezan las etiquetas
+  titleW: number; // ancho máximo del título
+  maxLines: number;
+  sizeMax: number;
+  sizeMin: number;
+  descLimit: number; // y máxima de la descripción
+  descSize: number;
+  descLine: number;
+  gap: number; // espacio entre etiquetas y título
+}
 
-  // Zona segura: Instagram tapa ~250 px arriba y ~340 abajo con su interfaz.
-  let y = 520;
-  let x = pill(ctx, MARGIN, y, KIND_LABEL[p.kind].toUpperCase(), KIND_COLOR[p.kind], '#fff');
+// Etiquetas, título, zona y descripción. Devuelve nada: dibuja directo.
+function drawText(ctx: CanvasRenderingContext2D, p: Post, L: TextLayout) {
+  const descW = W - MARGIN * 2;
+  let y = L.top;
+  const x = pill(ctx, MARGIN, y, KIND_LABEL[p.kind].toUpperCase(), KIND_COLOR[p.kind], '#fff');
   if (p.urgent) pill(ctx, x, y, 'URGENTE', '#fff', '#b3261e');
-  y += 64 + 70;
+  y += 64 + L.gap;
 
-  // Título: el tamaño más grande que entre en 5 renglones
+  // Título: el tamaño más grande que entre en el máximo de renglones
   ctx.fillStyle = '#fff';
-  let size = 104;
+  let size = L.sizeMax;
   let title: string[] = [];
-  for (; size >= 64; size -= 8) {
+  for (; size >= L.sizeMin; size -= 8) {
     ctx.font = `800 ${size}px ${FONT}`;
-    title = wrap(ctx, p.title, maxW);
-    if (title.length <= 5) break;
+    title = wrap(ctx, p.title, L.titleW);
+    if (title.length <= L.maxLines) break;
   }
   ctx.font = `800 ${size}px ${FONT}`;
-  title = clamp(ctx, title, 5, maxW);
-  for (const l of title) {
+  for (const l of clamp(ctx, title, L.maxLines, L.titleW)) {
     y += size;
     ctx.fillText(l, MARGIN, y);
     y += size * 0.12;
   }
 
-  y += 50;
-  ctx.font = `700 46px ${FONT}`;
+  y += 44;
+  ctx.font = `700 42px ${FONT}`;
   ctx.fillStyle = '#ffb4ac';
   ctx.fillText(`${p.zone} · ${categoryLabel(p.category)}`, MARGIN, y);
 
-  y += 40;
-  ctx.font = `400 44px ${FONT}`;
+  y += 34;
+  ctx.font = `400 ${L.descSize}px ${FONT}`;
   ctx.fillStyle = '#e9f1ec';
-  const room = Math.max(2, Math.floor((1470 - y) / 62)); // lo que entra antes del pie
-  for (const l of clamp(ctx, wrap(ctx, p.details, maxW), room, maxW)) {
-    y += 62;
-    ctx.fillText(l, MARGIN, y);
+  // La descripción se corta a ~25 palabras y a lo que entre en el espacio que queda.
+  const room = Math.max(1, Math.floor((L.descLimit - y) / L.descLine));
+  if (p.details) {
+    for (const l of clamp(ctx, wrap(ctx, firstWords(p.details, MAX_DESC_WORDS), descW), room, descW)) {
+      y += L.descLine;
+      ctx.fillText(l, MARGIN, y);
+    }
   }
+}
 
-  // Pie
+const MAX_DESC_WORDS = 25;
+function firstWords(text: string, n: number) {
+  const words = text.replace(/\s+/g, ' ').trim().split(' ');
+  return words.length > n ? `${words.slice(0, n).join(' ')}…` : words.join(' ');
+}
+
+function drawFooter(ctx: CanvasRenderingContext2D, p: Post, y = 1560) {
   ctx.fillStyle = '#fff';
   ctx.font = `800 46px ${FONT}`;
-  ctx.fillText('Link a la página para responder ↓', MARGIN, 1560);
+  ctx.fillText('Link a la página para responder ↓', MARGIN, y);
   ctx.fillStyle = '#9fb1a7';
   ctx.font = `400 34px ${FONT}`;
   const when = new Date(p.createdAt).toLocaleString('es-AR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-  ctx.fillText(`Patitas en Red · Aviso ${p.id} · publicado el ${when}`, MARGIN, 1630);
+  ctx.fillText(`Patitas en Red · Aviso ${p.id} · publicado el ${when}`, MARGIN, y + 70);
+}
+
+// Sin foto: fondo negro con el puente y las huellas (imagen que armó el equipo)
+async function drawPlain(ctx: CanvasRenderingContext2D, p: Post) {
+  try {
+    ctx.drawImage(await loadBackground(), 0, 0, W, H); // el fondo ya es 9:16
+  } catch { /* sin fondo igual sirve */ }
+  // Zona segura: Instagram tapa ~250 px arriba y ~340 abajo con su interfaz.
+  drawText(ctx, p, { top: 520, titleW: W - MARGIN * 2, maxLines: 5, sizeMax: 104, sizeMin: 64, descLimit: 1470, descSize: 40, descLine: 58, gap: 60 });
+}
+
+// Con foto: mitad de arriba = la foto de la persona; mitad de abajo = fondo negro con el
+// título a la izquierda y el logo (puente + huellas) medio transparente a la derecha.
+async function drawWithPhoto(ctx: CanvasRenderingContext2D, p: Post, photo: HTMLImageElement) {
+  const PH = H / 2;
+  // la foto, recortada para llenar el rectángulo sin deformarse
+  const s = Math.max(W / photo.width, PH / photo.height);
+  const dw = photo.width * s;
+  const dh = photo.height * s;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, W, PH);
+  ctx.clip();
+  ctx.drawImage(photo, (W - dw) / 2, (PH - dh) / 2, dw, dh);
+  ctx.restore();
+
+  // logo del lado derecho
+  try {
+    const [bridge, paws] = await Promise.all([loadImage(puenteUrl), loadImage(huellasUrl)]);
+    ctx.save();
+    ctx.globalAlpha = 0.4;
+    const bw = 500;
+    const bh = (bridge.height * bw) / bridge.width;
+    ctx.drawImage(bridge, W - bw - 40, PH + 50, bw, bh);
+    const pw = 150;
+    const ph = (paws.height * pw) / paws.width;
+    ctx.translate(W - 130, PH + 50 + bh + ph / 2 - 10);
+    ctx.rotate((40 * Math.PI) / 180);
+    ctx.drawImage(paws, -pw / 2, -ph / 2, pw, ph);
+    ctx.restore();
+  } catch { /* el logo es decorativo */ }
+
+  drawText(ctx, p, { top: PH + 40, titleW: 640, maxLines: 3, sizeMax: 72, sizeMin: 48, descLimit: 1575, descSize: 34, descLine: 46, gap: 40 });
+}
+
+/** Imagen 1080×1920 para historias. Si el aviso tiene foto, `photoUrl` es la primera. */
+export async function renderStory(p: Post, photoUrl?: string): Promise<Blob> {
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+
+  let photo: HTMLImageElement | null = null;
+  if (photoUrl) {
+    try { photo = await loadImage(photoUrl, true); } catch { /* sin foto se arma la versión simple */ }
+  }
+  if (photo) await drawWithPhoto(ctx, p, photo);
+  else await drawPlain(ctx, p);
+  drawFooter(ctx, p, photo ? 1620 : 1560);
 
   return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error('toBlob'))), 'image/png'));
 }

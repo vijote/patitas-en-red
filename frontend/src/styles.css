@@ -194,3 +194,32 @@ dialog label.check input { width: 28px; min-height: 28px; }
 .story-preview { width: min(100%, 270px); aspect-ratio: 9 / 16; object-fit: cover; justify-self: center; border-radius: 12px; border: 1px solid var(--line); background: #000; }
 .story-loading { animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .5; } }
+
+/* ---------- ventana chica de confirmación ---------- */
+dialog.small { width: min(420px, 92vw); max-width: 92vw; height: fit-content; max-height: 90vh; border: 1px solid var(--line); border-radius: 14px; }
+.confirm { padding: 1.1rem; display: grid; gap: .6rem; }
+.confirm h2 { margin: 0; font-size: 1.3rem; }
+.confirm p { margin: 0; color: var(--muted); }
+.confirm-actions { display: flex; gap: .5rem; justify-content: flex-end; flex-wrap: wrap; margin-top: .5rem; }
+.confirm-actions .btn { flex: 1 1 auto; }
+
+.addr { display: grid; grid-template-columns: 1fr auto; gap: .5rem; }
+
+/* ---------- fotos ---------- */
+.photos { display: grid; gap: .5rem; }
+.thumbs { display: flex; gap: .5rem; flex-wrap: wrap; }
+.thumb-wrap { position: relative; }
+.thumb { display: block; width: 96px; height: 96px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); background: var(--field); }
+.thumb-x { position: absolute; top: -8px; right: -8px; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); color: var(--ink); font-size: 1rem; cursor: pointer; }
+.file-btn { position: relative; cursor: pointer; overflow: hidden; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.file-btn:focus-within { outline: 3px solid #ffb300; outline-offset: 2px; }
+.thumb-btn { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 12px; margin-bottom: .5rem; }
+.card .thumbs { margin: .25rem 0 .25rem; }
+
+dialog.viewer { width: min(900px, 96vw); max-width: 96vw; height: 90vh; height: 90dvh; border-radius: 14px; border: 1px solid var(--line); }
+.viewer-in { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: .6rem; padding: .6rem; }
+.viewer-in img { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; background: #000; }
+.viewer-nav { display: flex; gap: .5rem; justify-content: center; }
+.viewer-nav .btn { min-width: 64px; font-size: 1.3rem; }
+.viewer-close { flex: 1; max-width: 240px; font-size: 1rem !important; }

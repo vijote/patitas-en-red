@@ -39,10 +39,11 @@ export interface Post {
   lng: number;
   contact: string; // teléfono, puede ser vacío
   urgent: boolean;
+  photos: number; // cantidad de fotos (0 a 3). Las fotos NO viajan con el aviso: se piden aparte
   createdAt: number; // ms
 }
 
-export type NewPost = Omit<Post, 'id' | 'createdAt'>;
+export type NewPost = Omit<Post, 'id' | 'createdAt' | 'photos'>;
 
 export const categoryLabel = (id: string) =>
   CATEGORIES.find((c) => c.id === id)?.label ?? id;

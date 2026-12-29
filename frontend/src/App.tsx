@@ -2,14 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { createPost, removePost, getMine, listPosts } from './api';
 import { Filters, type Tab } from './components/Filters';
 import { MapView } from './components/MapView';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { PostForm } from './components/PostForm';
 import { PostList } from './components/PostList';
+import { makeMatcher } from './search';
 import { ShareDialog } from './components/ShareDialog';
 import puente from './assets/puente.webp';
 import huellas from './assets/huellas.webp';
 import { categoryLabel, type Kind, type NewPost, type Post } from './types';
 
-const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 async function copyOrShare(text: string, url?: string): Promise<boolean> {
   try {
@@ -35,6 +36,7 @@ export function App() {
   const [formKind, setFormKind] = useState<Kind | null>(null);
   const [toast, setToast] = useState('');
   const [sharePost, setSharePost] = useState<Post | null>(null);
+  const [ask, setAsk] = useState<{ title: string; text: string; label: string; danger?: boolean; run: () => Promise<void> } | null>(null);
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
   const [showDock, setShowDock] = useState(false);
   const hero = useRef<HTMLElement>(null);
@@ -78,12 +80,9 @@ export function App() {
 
   // base sin categoría: sirve para los contadores de los chips
   const base = useMemo(() => {
-    const q = norm(query.trim());
+    const matches = makeMatcher(query);
     return posts.filter(
-      (p) =>
-        (!onlyMine || mine.includes(p.id)) &&
-        (!zone || p.zone === zone) &&
-        (!q || norm(`${p.title} ${p.details} ${p.zone} ${categoryLabel(p.category)}`).includes(q)),
+      (p) => (!onlyMine || mine.includes(p.id)) && (!zone || p.zone === zone) && matches(p),
     );
   }, [posts, zone, query, onlyMine, mine]);
 
@@ -115,8 +114,8 @@ export function App() {
     document.getElementById('mapa')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
-  const submit = async (np: NewPost) => {
-    const p = await createPost(np);
+  const submit = async (np: NewPost, photos: Blob[]) => {
+    const p = await createPost(np, photos);
     setFormKind(null);
     // se limpian los filtros para que el aviso nuevo seguro se vea
     setTab('all'); setCategory(''); setZone(''); setQuery(''); setOnlyMine(false);
@@ -124,18 +123,29 @@ export function App() {
     showOnMap(p.id);
     say('¡Listo! Tu aviso ya está publicado.');
   };
-  const resolve = async (id: string) => {
-    if (!confirm('¿Ya se resolvió? El aviso va a salir de la página y del mapa.')) return;
-    await removePost(id);
-    await reload();
-    say('¡Qué bueno! El aviso salió del mapa. Gracias.');
-  };
-  const remove = async (id: string) => {
-    if (!confirm('¿Borrar este aviso? No se puede deshacer.')) return;
-    await removePost(id);
-    await reload();
-    say('Aviso borrado.');
-  };
+  const resolve = (id: string) =>
+    setAsk({
+      title: '¿Ya se resolvió?',
+      text: 'El aviso va a salir de la página y del mapa.',
+      label: 'Sí, ya se resolvió',
+      run: async () => {
+        await removePost(id);
+        await reload();
+        say('¡Qué bueno! El aviso salió del mapa. Gracias.');
+      },
+    });
+  const remove = (id: string) =>
+    setAsk({
+      title: '¿Borrar este aviso?',
+      text: 'Va a salir de la página y del mapa. No se puede deshacer.',
+      label: 'Borrar aviso',
+      danger: true,
+      run: async () => {
+        await removePost(id);
+        await reload();
+        say('Aviso borrado.');
+      },
+    });
   const summary = async () => {
     const lines = visible.slice(0, 10).map((p) => `• ${p.urgent ? 'URGENTE: ' : ''}${p.title} (${p.zone})`);
     const text = `Patitas en Red — ${visible.length} avisos:\n${lines.join('\n')}`;
@@ -209,6 +219,16 @@ export function App() {
         <button class="btn btn-stray" onClick={() => setFormKind('stray')}>Vi un animal</button>
       </nav>
 
+      {ask && (
+        <ConfirmDialog
+          title={ask.title}
+          text={ask.text}
+          confirmLabel={ask.label}
+          danger={ask.danger}
+          onCancel={() => setAsk(null)}
+          onConfirm={() => { const run = ask.run; setAsk(null); run(); }}
+        />
+      )}
       {sharePost && <ShareDialog post={sharePost} onClose={() => setSharePost(null)} say={say} />}
       {formKind && <PostForm kind={formKind} onCancel={() => setFormKind(null)} onSubmit={submit} />}
       {toast && <div class="toast" role="status">{toast}</div>}

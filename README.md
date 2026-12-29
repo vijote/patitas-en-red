@@ -64,7 +64,8 @@ Notas:
 | Método | Ruta | Descripción |
 |---|---|---|
 | `GET` | `/api/posts` | Avisos **vigentes**. Los dados de baja no se devuelven. |
-| `POST` | `/api/posts` | Crea un aviso. El backend asigna un `id` numérico. |
+| `POST` | `/api/posts` | Crea un aviso (`multipart/form-data`: campos del aviso + hasta 3 archivos `photos`). El backend asigna un `id` numérico. |
+| `GET` | `/api/posts/:id/photos/:n` | Foto `n` (0 a 2) en JPEG, con caché larga. Solo se pide cuando la persona toca "Ver fotos". |
 | `DELETE` | `/api/posts/:id` | **Baja oculta**: deja de listarse, el registro se conserva. Lo usan "Ya se resolvió" y "Borrar mi aviso". |
 
 Un job del backend borra definitivamente las bajas cada 24 h.
@@ -84,9 +85,19 @@ Modelo de aviso (`Post`, ver `frontend/src/types.ts`):
   "lng": -58.9392,
   "contact": "3624123456",   // opcional
   "urgent": true,
+  "photos": 2,               // cantidad de fotos (0 a 3); las imágenes NO viajan en este JSON
   "createdAt": 1766883720000 // ms desde epoch
 }
 ```
+
+### Fotos
+
+- Máximo 3 por aviso. El frontend las achica a 1280 px y las comprime a JPEG (~100-200 KB) antes de subirlas;
+  el backend igual debe validar tipo, tamaño (p. ej. ≤ 500 KB c/u) y cantidad.
+- `GET /api/posts` devuelve solo `photos: <cantidad>`: la página no descarga ninguna imagen hasta que se toca "Ver fotos".
+- La imagen para historias de Instagram se dibuja en un `<canvas>` con la primera foto: el endpoint de fotos tiene que
+  ser del mismo origen o responder `Access-Control-Allow-Origin`, si no el navegador bloquea la imagen.
+- Las fotos se borran junto con el aviso en el job de las 24 h.
 
 ### Pendiente de decidir en el backend
 

@@ -49,8 +49,8 @@ export function Filters(p: Props) {
         </select>
         <input
           type="search"
-          aria-label="Buscar"
-          placeholder="Buscar"
+          aria-label="Buscar por texto, nombre o número de aviso"
+          placeholder="Buscar: texto, nombre o n.º de aviso"
           value={p.query}
           onInput={(e) => p.setQuery(e.currentTarget.value)}
         />

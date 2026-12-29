@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { loadPhotos } from '../api';
 import { postLink, renderStory, shareWhatsappUrl } from '../share';
 import type { Post } from '../types';
 
@@ -18,7 +19,10 @@ export function ShareDialog({ post, onClose, say }: Props) {
     dlg.current!.showModal();
     let objectUrl = '';
     let alive = true;
-    renderStory(post).then((b) => {
+    // si el aviso tiene fotos, la primera va en la imagen de la historia
+    (post.photos > 0 ? loadPhotos(post.id).catch(() => []) : Promise.resolve([] as string[]))
+      .then((urls) => renderStory(post, urls[0]))
+      .then((b) => {
       if (!alive) return;
       objectUrl = URL.createObjectURL(b);
       setBlob(b);
