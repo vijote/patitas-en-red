@@ -1,0 +1,67 @@
+# Patitas en Red
+
+Red de ayuda para mascotas en Resistencia, Fontana, Barranqueras y Corrientes capital.
+Cualquier persona puede publicar que **necesita ayuda**, que **puede ayudar** o que **vio un animal solo**,
+sin crear cuenta. Pensada para usarse desde el celular.
+
+## Estructura
+
+```
+patitas-en-red/
+├── frontend/     Vite + Preact + TypeScript + Leaflet   (listo)
+└── backend/      API en Rust                            (pendiente)
+```
+
+## Frontend
+
+```powershell
+cd frontend
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # genera frontend/dist
+```
+
+- En desarrollo, las llamadas a `/api` se redirigen a `http://localhost:8080` (ver `vite.config.ts`).
+- Hoy los datos son de prueba y viven en el navegador (`src/api.ts`). Para conectar el backend
+  alcanza con reemplazar el cuerpo de las funciones de ese archivo por `fetch`.
+- Mapa: Leaflet con un rectángulo fijo que cubre las cuatro ciudades (`src/map.ts`).
+  Los tiles se configuran con `VITE_TILES_URL` (ver `frontend/.env.example`).
+- Compartir en Instagram: la imagen de la historia se genera en el navegador (`src/share.ts`)
+  sobre `public/story-bg.webp`. El puente y las huellas de la cabecera están en `src/assets/`.
+
+## Contrato de API que espera el frontend
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/posts` | Avisos **vigentes**. Los dados de baja no se devuelven. |
+| `POST` | `/api/posts` | Crea un aviso. El backend asigna un `id` numérico. |
+| `DELETE` | `/api/posts/:id` | **Baja oculta**: deja de listarse, el registro se conserva. Lo usan "Ya se resolvió" y "Borrar mi aviso". |
+
+Un job del backend borra definitivamente las bajas cada 24 h.
+
+Modelo de aviso (`Post`, ver `frontend/src/types.ts`):
+
+```json
+{
+  "id": "18",
+  "name": "Marta",
+  "kind": "need",            // need | offer | stray
+  "category": "rescate",     // rescate, movil, transito, galpon, alimentos, materiales, veterinaria, voluntarios, perdidos, otra
+  "title": "3 perros necesitan un hogar temporal",
+  "details": "…",
+  "zone": "Barranqueras",    // Resistencia | Fontana | Barranqueras | Corrientes capital | Otra zona
+  "lat": -27.4851,
+  "lng": -58.9392,
+  "contact": "3624123456",   // opcional
+  "urgent": true,
+  "createdAt": 1766883720000 // ms desde epoch
+}
+```
+
+### Pendiente de decidir en el backend
+
+- Sin cuentas, hoy "mis avisos" se guarda en el navegador. El borrado debería exigir un token
+  que el backend entrega al crear el aviso (y/o límite de pedidos por IP).
+- Validar y limitar texto, coordenadas dentro de la zona y frecuencia de publicación (anti-spam).
+- Paginación por cursor en `GET /api/posts` si crece la cantidad de avisos.
+- Links directos: la página abre `/?a=<id>` mostrando ese aviso.
