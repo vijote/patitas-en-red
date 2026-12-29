@@ -22,9 +22,8 @@ npm run dev        # http://localhost:5173
 npm run build      # genera frontend/dist
 ```
 
-- En desarrollo, las llamadas a `/api` se redirigen a `http://localhost:8080` (ver `vite.config.ts`).
-- Hoy los datos son de prueba y viven en el navegador (`src/api.ts`). Para conectar el backend
-  alcanza con reemplazar el cuerpo de las funciones de ese archivo por `fetch`.
+- La app consume la API real en `https://api.patitasenred.com.ar` (configurable con `VITE_API_URL`, ver `frontend/.env.example`).
+- En desarrollo también se puede usar un backend local: `VITE_API_URL=http://localhost:8080` (o ajustar el proxy en `vite.config.ts`).
 - Mapa: Leaflet con un rectángulo fijo que cubre las cuatro ciudades (`src/map.ts`).
   Los tiles se configuran con `VITE_TILES_URL` (ver `frontend/.env.example`).
 - Compartir en Instagram: la imagen de la historia se genera en el navegador (`src/share.ts`)
