@@ -196,6 +196,8 @@ export function App() {
           {onlyMine && <p class="notice">Mostrando solo los avisos que publicaste desde este celular o navegador.</p>}
           {loading
             ? <p class="empty">Cargando avisos…</p>
+            : posts.length === 0
+            ? <p class="empty">Todavía no hay avisos. Usá los botones de arriba para publicar el primero.</p>
             : <PostList posts={visible} selectedId={selectedId} mine={mine}
                 onSelect={showOnMap} onResolve={resolve} onDelete={remove} onShare={setSharePost} />}
         </div>

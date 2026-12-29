@@ -95,7 +95,7 @@ export function PostForm({ kind, onCancel, onSubmit }: Props) {
         </label>
 
         <label>
-          Tu nombre (así te saludan por WhatsApp)
+          Tu nombre
           <input name="name" required maxLength={40} autoComplete="given-name" />
         </label>
 
