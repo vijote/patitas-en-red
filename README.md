@@ -8,8 +8,9 @@ sin crear cuenta. Pensada para usarse desde el celular.
 
 ```
 patitas-en-red/
-├── frontend/     Vite + Preact + TypeScript + Leaflet   (listo)
-└── backend/      API en Rust                            (pendiente)
+??? frontend/     Vite + Preact + TypeScript + Leaflet   (listo)
+??? backend/      API en Rust                            (pendiente)
+??? wrangler.toml Configuraci?n de Cloudflare Workers
 ```
 
 ## Frontend
@@ -28,6 +29,35 @@ npm run build      # genera frontend/dist
   Los tiles se configuran con `VITE_TILES_URL` (ver `frontend/.env.example`).
 - Compartir en Instagram: la imagen de la historia se genera en el navegador (`src/share.ts`)
   sobre `public/story-bg.webp`. El puente y las huellas de la cabecera están en `src/assets/`.
+
+## Deploy a Cloudflare Workers (Wrangler)
+
+El frontend se despliega como un Worker con assets est?ticos (sin servidor propio).
+
+```powershell
+# 1) Instalar dependencias (incluye wrangler)
+cd frontend
+npm install
+
+# 2) Autenticarse en Cloudflare (una vez)
+npx wrangler login
+
+# 3) Deploy (build + subida)
+npm run deploy
+```
+
+Para probar localmente el build con Wrangler:
+
+```powershell
+npm run build
+npx wrangler dev --config ../wrangler.toml
+```
+
+Notas:
+- La configuraci?n est? en `wrangler.toml` (assets en `frontend/dist`).
+- `npm run deploy` compila el frontend y publica el Worker + assets con Wrangler.
+- Tambi?n pod?s correr desde la ra?z: `npm --prefix frontend run build && npx wrangler deploy`.
+- Si necesit?s cambiar el nombre del Worker/dominio, edit? `name` en `wrangler.toml`.
 
 ## Contrato de API que espera el frontend
 

@@ -2,6 +2,8 @@
 node_modules/
 dist/
 *.log
+# Wrangler
+.wrangler/
 # Rust (backend)
 target/
 # Variables de entorno y secretos
