@@ -208,7 +208,7 @@ export function App() {
       <main class={`shell view-${view}`}>
         <section class="panel" aria-label="Avisos">
           <p class="intro">
-            Vecinos que se ayudan a cuidar animales en Resistencia, Fontana, Barranqueras y Corrientes.
+            Vecinos que se ayudan a cuidar animales en Resistencia, Fontana, Barranqueras, Corrientes capital y alrededores (Paso de la Patria, San Cosme, Santa Ana de los Guácaras y Riachuelo).
           </p>
           <aside class="safety" aria-label="Recomendaciones de seguridad">
             <strong>Cuidate al ayudar</strong>
