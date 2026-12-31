@@ -1,17 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createPost, removePost, getMine, listPosts } from './api';
-import { Filters, type Tab } from './components/Filters';
-import { MapView } from './components/MapView';
+import { ChooseDialog } from './components/ChooseDialog';
 import { ConfirmDialog } from './components/ConfirmDialog';
+import { FeedbackDialog } from './components/FeedbackDialog';
+import { ALL_KINDS, Filters } from './components/Filters';
+import { Icon } from './components/icons';
+import { InfoFooter } from './components/InfoFooter';
+import { MapView } from './components/MapView';
+import { MenuDialog } from './components/MenuDialog';
 import { PostForm } from './components/PostForm';
 import { PostList } from './components/PostList';
-import { makeMatcher } from './search';
 import { ShareDialog } from './components/ShareDialog';
-import { FeedbackDialog } from './components/FeedbackDialog';
+import { makeMatcher } from './search';
 import puente from './assets/puente.webp';
 import huellas from './assets/huellas.webp';
-import { categoryLabel, type Kind, type NewPost, type Post } from './types';
+import type { Kind, NewPost, Post } from './types';
 
+type View = 'list' | 'map';
 
 async function copyOrShare(text: string, url?: string): Promise<boolean> {
   try {
@@ -24,31 +29,29 @@ async function copyOrShare(text: string, url?: string): Promise<boolean> {
   return true;
 }
 
+// En pantallas chicas se ve Lista o Mapa (uno por vez); en grandes, los dos juntos.
+const isNarrow = () => matchMedia('(max-width: 959px)').matches;
+
 export function App() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [mine, setMine] = useState<string[]>(getMine());
   const [onlyMine, setOnlyMine] = useState(false);
-  const [tab, setTab] = useState<Tab>('all');
+  const [kinds, setKinds] = useState<Kind[]>(ALL_KINDS);
   const [category, setCategory] = useState('');
   const [zone, setZone] = useState('');
   const [query, setQuery] = useState('');
+  const [view, setView] = useState<View>('list');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [formKind, setFormKind] = useState<Kind | null>(null);
+  const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
   const [toast, setToast] = useState('');
+
+  const [chooser, setChooser] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [formKind, setFormKind] = useState<Kind | null>(null);
   const [sharePost, setSharePost] = useState<Post | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
   const [ask, setAsk] = useState<{ title: string; text: string; label: string; danger?: boolean; run: () => Promise<void> } | null>(null);
-  const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
-  const [showDock, setShowDock] = useState(false);
-  const hero = useRef<HTMLElement>(null);
-
-  // Barra de acciones fija abajo: aparece cuando la cabecera ya no se ve
-  useEffect(() => {
-    const io = new IntersectionObserver(([e]) => setShowDock(!e.isIntersecting));
-    io.observe(hero.current!);
-    return () => io.disconnect();
-  }, []);
 
   const say = (m: string) => {
     setToast(m);
@@ -59,9 +62,13 @@ export function App() {
     setPosts(await listPosts());
     setMine(getMine());
   };
-  useEffect(() => { reload().then(() => setLoading(false)); }, []);
+  useEffect(() => {
+    reload()
+      .catch(() => say('No pudimos cargar los avisos. Revisá tu conexión e intentá de nuevo.'))
+      .then(() => setLoading(false));
+  }, []);
 
-  // Link directo a un aviso (?a=18): se muestra en el mapa y en la lista
+  // Link directo a un aviso (?a=18): se muestra en la lista y en el mapa
   useEffect(() => {
     if (loading) return;
     const id = new URLSearchParams(location.search).get('a');
@@ -77,50 +84,53 @@ export function App() {
     }, 100);
   }, [loading]);
 
-  const byTab = (p: Post) =>
-    tab === 'all' || (tab === 'need' ? p.kind !== 'offer' : p.kind === 'offer');
-
-  // base sin categoría: sirve para los contadores de los chips
+  // Filtros: texto, ciudad y categoría primero (para contar por tipo), después el tipo.
   const base = useMemo(() => {
     const matches = makeMatcher(query);
     return posts.filter(
-      (p) => (!onlyMine || mine.includes(p.id)) && (!zone || p.zone === zone) && matches(p),
+      (p) =>
+        (!onlyMine || mine.includes(p.id)) &&
+        (!zone || p.zone === zone) &&
+        (!category || p.category === category) &&
+        matches(p),
     );
-  }, [posts, zone, query, onlyMine, mine]);
+  }, [posts, zone, category, query, onlyMine, mine]);
 
-  const tabCounts: Record<Tab, number> = {
-    all: base.length,
-    need: base.filter((p) => p.kind !== 'offer').length,
-    offer: base.filter((p) => p.kind === 'offer').length,
-  };
-  const inTab = useMemo(() => base.filter(byTab), [base, tab]);
-  const catCounts = useMemo(() => {
-    const c: Record<string, number> = {};
-    inTab.forEach((p) => (c[p.category] = (c[p.category] ?? 0) + 1));
+  const kindCounts = useMemo(() => {
+    const c: Record<Kind, number> = { need: 0, offer: 0, stray: 0 };
+    base.forEach((p) => c[p.kind]++);
     return c;
-  }, [inTab]);
-  const visible = useMemo(
-    () => inTab.filter((p) => !category || p.category === category),
-    [inTab, category],
-  );
+  }, [base]);
+  const visible = useMemo(() => base.filter((p) => kinds.includes(p.kind)), [base, kinds]);
 
-  // Desde el pin del mapa -> ir a la tarjeta del aviso
+  const isFiltered = !!(query || zone || category || kinds.length < ALL_KINDS.length);
+  const clearFilters = () => {
+    setQuery(''); setZone(''); setCategory(''); setKinds(ALL_KINDS);
+  };
+  const toggleKind = (k: Kind) => {
+    const next = kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k];
+    setKinds(next.length ? next : ALL_KINDS); // si se apagan todos, vuelven todos
+  };
+
+  // Desde el pin del mapa ("Ver detalles") -> ir a la tarjeta del aviso
   const showCard = (id: string) => {
     setSelectedId(id);
-    document.getElementById(`aviso-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setView('list');
+    setTimeout(() => document.getElementById(`aviso-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   };
-  // Desde la tarjeta -> ir al mapa y abrir el pin
+  // Desde la tarjeta ("Mapa") -> ir al mapa y abrir el pin
   const showOnMap = (id: string) => {
     setSelectedId(id);
     setFocus({ id, n: Date.now() });
-    document.getElementById('mapa')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setView('map');
+    if (isNarrow()) window.scrollTo({ top: 0 });
   };
 
   const submit = async (np: NewPost, photos: Blob[]) => {
     const { post, failedPhotos } = await createPost(np, photos);
     setFormKind(null);
-    // se limpian los filtros para que el aviso nuevo seguro se vea
-    setTab('all'); setCategory(''); setZone(''); setQuery(''); setOnlyMine(false);
+    clearFilters(); // para que el aviso nuevo seguro se vea
+    setOnlyMine(false);
     await reload();
     showOnMap(post.id);
     say(
@@ -158,76 +168,105 @@ export function App() {
     const copied = await copyOrShare(text, location.origin + location.pathname);
     if (copied) say('Resumen copiado. Ya podés pegarlo en WhatsApp.');
   };
+  const sharePage = () => copyOrShare('Patitas en Red', location.href).then((c) => c && say('Link copiado.'));
+  const toggleMine = () => setOnlyMine((v) => !v);
 
   return (
     <>
-      <header class="hero" ref={hero}>
-        <div class="deco" aria-hidden="true">
-          <img class="deco-bridge" src={puente} alt="" width="900" height="270" />
-          <img class="deco-paws" src={huellas} alt="" width="520" height="918" />
+      <header class="appbar">
+        <a class="brand" href={location.pathname} aria-label="Patitas en Red, inicio">
+          <img class="brand-mark" src="/paw.png" alt="" width="40" height="40" />
+          <span class="brand-text">
+            <span class="brand-name">Patitas en Red</span>
+            <span class="brand-tag">Red de ayuda para mascotas</span>
+          </span>
+        </a>
+
+        <div class="bar-deco" aria-hidden="true">
+          <img class="bar-bridge" src={puente} alt="" width="900" height="270" />
+          <img class="bar-paws" src={huellas} alt="" width="520" height="918" />
         </div>
-        <h1>Patitas en Red</h1>
-        <p class="sub">Red de ayuda para mascotas: vecinos que ayudan a los animales en Resistencia, Fontana, Barranqueras y Corrientes.</p>
-        <div class="actions">
-          <button class="btn btn-big btn-need" onClick={() => setFormKind('need')}>
-            Necesito ayuda<small>Publicar un pedido</small>
-          </button>
-          <button class="btn btn-big btn-offer" onClick={() => setFormKind('offer')}>
-            Puedo ayudar<small>Ofrecer, donar o llevar</small>
-          </button>
-          <button class="btn btn-big btn-stray" onClick={() => setFormKind('stray')}>
-            Vi un animal solo o abandonado<small>Marcar dónde está</small>
-          </button>
-        </div>
-        <p class="links">
-          <button class="link" onClick={() => setOnlyMine(!onlyMine)}>
-            {onlyMine ? 'Ver todos los avisos' : 'Editar o borrar mi aviso'}
-          </button>
-          <button class="link" onClick={() => copyOrShare('Patitas en Red', location.href).then((c) => c && say('Link copiado.'))}>
-            Compartir la página
-          </button>
-          <button class="link" onClick={() => setShowFeedback(true)}>
-            Enviar comentarios
-          </button>
-        </p>
+
+        <nav class="bar-actions" aria-label="Acciones">
+          <button class="bar-link wide" onClick={toggleMine}>{onlyMine ? 'Ver todos' : 'Mis avisos'}</button>
+          <button class="bar-link wide" onClick={sharePage}>Compartir</button>
+          <button class="bar-link wide" onClick={() => setShowFeedback(true)}>Comentarios</button>
+          <button class="btn btn-primary wide" onClick={() => setChooser(true)}><Icon.plus /> Publicar aviso</button>
+          <button class="icon-btn narrow" aria-label="Menú" onClick={() => setMenu(true)}><Icon.menu /></button>
+        </nav>
       </header>
 
-      <main class="layout">
-        <div class="col-map">
-          <MapView posts={visible} selectedId={selectedId} focus={focus} onShowCard={showCard} />
-          <p class="legend" aria-hidden="true">
-            <span class="pin pin-need">!</span> Piden ayuda
-            <span class="pin pin-offer">+</span> Ofrecen
-            <span class="pin pin-stray">?</span> Animal solo
-          </p>
-        </div>
+      <div class="viewtabs" role="tablist" aria-label="Ver como">
+        <button role="tab" aria-selected={view === 'list'} onClick={() => setView('list')}>
+          <Icon.list /> Lista <span class="pill">{visible.length}</span>
+        </button>
+        <button role="tab" aria-selected={view === 'map'} onClick={() => setView('map')}>
+          <Icon.map /> Mapa
+        </button>
+      </div>
 
-        <div class="col-list">
+      <main class={`shell view-${view}`}>
+        <section class="panel" aria-label="Avisos">
+          <p class="intro">
+            Vecinos que se ayudan a cuidar animales en Resistencia, Fontana, Barranqueras y Corrientes.
+          </p>
+          <aside class="safety" aria-label="Recomendaciones de seguridad">
+            <strong>Cuidate al ayudar</strong>
+            <p>
+              No vayas solo a cualquier lugar: avisá siempre a alguien con quién vas y adónde. Esta página es solo un medio
+              para que la gente se comunique; no verifica los avisos ni se hace responsable de lo que pase después.
+            </p>
+            <p>
+              Quienes publican no pertenecen a ninguna entidad ni organización: son vecinos voluntarios con buenas intenciones.
+              Por eso, mantené siempre el cuidado con las personas que no conocés.
+            </p>
+          </aside>
           <Filters
-            tab={tab} setTab={setTab}
+            kinds={kinds} onToggleKind={toggleKind} kindCounts={kindCounts}
             category={category} setCategory={setCategory}
             zone={zone} setZone={setZone}
             query={query} setQuery={setQuery}
-            tabCounts={tabCounts} catCounts={catCounts}
             total={visible.length}
+            isFiltered={isFiltered} onClear={clearFilters}
             onSummary={summary}
           />
-          {onlyMine && <p class="notice">Mostrando solo los avisos que publicaste desde este celular o navegador.</p>}
+          {onlyMine && (
+            <p class="notice">
+              Estás viendo solo los avisos que publicaste desde este celular o navegador.{' '}
+              <button class="textbtn" onClick={toggleMine}>Ver todos</button>
+            </p>
+          )}
           {loading
             ? <p class="empty">Cargando avisos…</p>
             : posts.length === 0
-            ? <p class="empty">Todavía no hay avisos. Usá los botones de arriba para publicar el primero.</p>
+            ? <p class="empty">Todavía no hay avisos. Tocá «Publicar aviso» para crear el primero.</p>
             : <PostList posts={visible} selectedId={selectedId} mine={mine}
                 onSelect={showOnMap} onResolve={resolve} onDelete={remove} onShare={setSharePost} />}
-        </div>
+          <InfoFooter />
+        </section>
+
+        <section class="mapcol" aria-label="Mapa">
+          <MapView posts={visible} selectedId={selectedId} focus={focus} view={view} onShowCard={showCard} />
+        </section>
       </main>
 
-      <nav class={`dock${showDock && !formKind ? ' dock-on' : ''}`} aria-label="Publicar un aviso" inert={!showDock}>
-        <button class="btn btn-need" onClick={() => setFormKind('need')}>Necesito ayuda</button>
-        <button class="btn btn-offer" onClick={() => setFormKind('offer')}>Puedo ayudar</button>
-        <button class="btn btn-stray" onClick={() => setFormKind('stray')}>Vi un animal</button>
-      </nav>
+      <button class="fab" onClick={() => setChooser(true)}><Icon.plus /> Publicar aviso</button>
 
+      {chooser && (
+        <ChooseDialog
+          onClose={() => setChooser(false)}
+          onPick={(k) => { setChooser(false); setFormKind(k); }}
+        />
+      )}
+      {menu && (
+        <MenuDialog
+          onlyMine={onlyMine}
+          onToggleMine={toggleMine}
+          onSharePage={sharePage}
+          onFeedback={() => setShowFeedback(true)}
+          onClose={() => setMenu(false)}
+        />
+      )}
       {ask && (
         <ConfirmDialog
           title={ask.title}

@@ -29,7 +29,7 @@ export function ConfirmDialog({ title, text, confirmLabel, danger, onConfirm, on
         <p id="confirm-text">{text}</p>
         <div class="confirm-actions">
           <button class="btn btn-ghost" onClick={() => dlg.current?.close()}>Cancelar</button>
-          <button class={`btn ${danger ? 'btn-need' : 'btn-primary'}`} style="color:#fff" onClick={onConfirm}>
+          <button class={`btn ${danger ? 'btn-danger' : 'btn-primary'}`} onClick={onConfirm}>
             {confirmLabel}
           </button>
         </div>

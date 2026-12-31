@@ -8,6 +8,8 @@ interface Props {
   selectedId: string | null;
   /** Pedido desde una tarjeta: acercar el mapa a este aviso y abrir su pin. */
   focus: { id: string; n: number } | null;
+  /** En celular se alterna Lista/Mapa: al volver al mapa hay que recalcular su tamaño. */
+  view: 'list' | 'map';
   /** Botón "Ver detalles" del pin: ir a la tarjeta. */
   onShowCard: (id: string) => void;
 }
@@ -17,7 +19,7 @@ function popupContent(p: Post, onShowCard: (id: string) => void) {
   const box = document.createElement('div');
   box.className = 'pop';
   const tag = document.createElement('span');
-  tag.className = `tag tag-${p.kind}`;
+  tag.className = `badge badge-${p.kind}`;
   tag.textContent = KIND_LABEL[p.kind];
   const title = document.createElement('strong');
   title.textContent = p.title; // textContent: nada del usuario se interpreta como HTML
@@ -31,7 +33,7 @@ function popupContent(p: Post, onShowCard: (id: string) => void) {
   return box;
 }
 
-export function MapView({ posts, selectedId, focus, onShowCard }: Props) {
+export function MapView({ posts, selectedId, focus, view, onShowCard }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map>();
   const group = useRef<MarkerClusterGroup>();
@@ -49,6 +51,11 @@ export function MapView({ posts, selectedId, focus, onShowCard }: Props) {
     map.current.addLayer(group.current as unknown as L.Layer); // los tipos de markercluster v2 no extienden L.Layer
     return () => map.current?.remove();
   }, []);
+
+  useEffect(() => {
+    const t = setTimeout(() => map.current?.invalidateSize(), 80);
+    return () => clearTimeout(t);
+  }, [view]);
 
   // Pines: solo se reconstruyen cuando cambia la lista (así no se cierra el globito)
   useEffect(() => {

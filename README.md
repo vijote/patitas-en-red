@@ -1,6 +1,6 @@
 # Patitas en Red
 
-Red de ayuda para mascotas en Resistencia, Fontana, Barranqueras y Corrientes capital.
+Red de ayuda para mascotas en Resistencia, Fontana, Barranqueras, Corrientes capital y alrededores (Paso de la Patria, San Cosme, Santa Ana de los Guácaras, Riachuelo).
 Cualquier persona puede publicar que **necesita ayuda**, que **puede ayudar** o que **vio un animal solo**,
 sin crear cuenta. Pensada para usarse desde el celular.
 
@@ -63,7 +63,7 @@ Notas:
 | Método | Ruta | Descripción |
 |---|---|---|
 | `GET` | `/api/posts` | Avisos **vigentes**. Los dados de baja no se devuelven. |
-| `POST` | `/api/posts` | Crea un aviso (`multipart/form-data`: campos del aviso + hasta 3 archivos `photos`). El backend asigna un `id` numérico. |
+| `POST` | `/api/posts` | Crea un aviso (`multipart/form-data`: campos del aviso + hasta 4 archivos `photos`). El backend asigna un `id` numérico. |
 | `GET` | `/api/posts/:id/photos/:n` | Foto `n` (0 a 2) en JPEG, con caché larga. Solo se pide cuando la persona toca "Ver fotos". |
 | `DELETE` | `/api/posts/:id` | **Baja oculta**: deja de listarse, el registro se conserva. Lo usan "Ya se resolvió" y "Borrar mi aviso". |
 
@@ -79,7 +79,7 @@ Modelo de aviso (`Post`, ver `frontend/src/types.ts`):
   "category": "rescate",     // rescate, movil, transito, galpon, alimentos, materiales, veterinaria, voluntarios, perdidos, otra
   "title": "3 perros necesitan un hogar temporal",
   "details": "…",
-  "zone": "Barranqueras",    // Resistencia | Fontana | Barranqueras | Corrientes capital | Otra zona
+  "zone": "Barranqueras",    // Resistencia | Fontana | Barranqueras | Corrientes capital | Paso de la Patria | San Cosme | Santa Ana de los Guácaras | Riachuelo | Otra zona
   "lat": -27.4851,
   "lng": -58.9392,
   "contact": "3624123456",   // opcional

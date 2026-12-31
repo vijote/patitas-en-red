@@ -2,7 +2,8 @@ import { useState } from 'preact/hooks';
 import { imageUrl } from '../api';
 import { contactWhatsappUrl, normalizePhone } from '../share';
 import { PhotoViewer } from './PhotoViewer';
-import { KIND_LABEL, categoryLabel, type Post } from '../types';
+import { Icon } from './icons';
+import { KIND_LABEL, categoryLabel, type Kind, type Post } from '../types';
 
 interface Props {
   post: Post;
@@ -13,6 +14,8 @@ interface Props {
   onDelete: (id: string) => void;
   onShare: (p: Post) => void;
 }
+
+export const SYMBOL: Record<Kind, string> = { need: '!', offer: '+', stray: '?' };
 
 export const timeAgo = (ms: number) => {
   const m = Math.max(1, Math.round((Date.now() - ms) / 60000));
@@ -29,21 +32,27 @@ export function PostCard({ post: p, selected, mine, onSelect, onResolve, onDelet
   const [showPhotos, setShowPhotos] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
   const urls = showPhotos ? p.images.map((img) => imageUrl(img.url)) : null;
+
   return (
     <article id={`aviso-${p.id}`} class={`card card-${p.kind}${selected ? ' card-sel' : ''}`}>
-      <div class="tags">
-        <span class={`tag tag-${p.kind}`}>{KIND_LABEL[p.kind]}</span>
-        {p.urgent && <span class="tag tag-urgent">Urgente</span>}
-      </div>
-      <h3>{p.title}</h3>
-      <p><strong>Dónde:</strong> {p.zone} · {categoryLabel(p.category)}</p>
-      {p.details && <p>{p.details}</p>}
+      <header class="card-head">
+        <span class={`kind-dot kind-${p.kind}`} aria-hidden="true">{SYMBOL[p.kind]}</span>
+        <div class="card-heading">
+          <div class="badges">
+            <span class={`badge badge-${p.kind}`}>{KIND_LABEL[p.kind]}</span>
+            {p.urgent && <span class="badge badge-urgent">Urgente</span>}
+          </div>
+          <h3>{p.title}</h3>
+        </div>
+      </header>
+
+      <p class="where"><Icon.pin /> {p.zone} · {categoryLabel(p.category)}</p>
+      {p.details && <p class="details">{p.details}</p>}
+
       {p.images.length > 0 && !urls && (
-        <p>
-          <button class="btn btn-ghost" onClick={() => setShowPhotos(true)}>
-            {p.images.length === 1 ? 'Ver la foto' : `Ver fotos (${p.images.length})`}
-          </button>
-        </p>
+        <button class="photos-btn" onClick={() => setShowPhotos(true)}>
+          <Icon.camera /> {p.images.length === 1 ? 'Ver la foto' : `Ver fotos (${p.images.length})`}
+        </button>
       )}
       {urls && (
         <div class="thumbs">
@@ -55,20 +64,22 @@ export function PostCard({ post: p, selected, mine, onSelect, onResolve, onDelet
         </div>
       )}
       {urls && viewing !== null && <PhotoViewer urls={urls} start={viewing} onClose={() => setViewing(null)} />}
+
       <p class="meta">
         Aviso {p.id} · {timeAgo(p.createdAt)}{p.name && <> · {p.name}</>}
         {!p.contact && <> · <strong>Falta un teléfono de contacto</strong></>}
       </p>
-      <div class="card-actions">
-        {phone && (
-          <a class="btn btn-primary" href={contactWhatsappUrl(p)} target="_blank" rel="noopener">
-            {p.kind === 'offer' ? 'Escribir por WhatsApp' : 'Quiero ayudar'}
-          </a>
-        )}
-        <button class="btn btn-ghost" onClick={() => onSelect(p.id)}>Ver en el mapa</button>
-        <button class="btn btn-ghost" onClick={() => onResolve(p.id)}>Ya se resolvió</button>
-        <button class="btn btn-ghost" onClick={() => onShare(p)}>Compartir</button>
-        {mine && <button class="btn btn-danger" onClick={() => onDelete(p.id)}>Borrar mi aviso</button>}
+
+      {phone && (
+        <a class="btn btn-primary btn-block" href={contactWhatsappUrl(p)} target="_blank" rel="noopener">
+          {p.kind === 'offer' ? 'Escribir por WhatsApp' : 'Quiero ayudar'}
+        </a>
+      )}
+      <div class="tools">
+        <button class="tool" onClick={() => onSelect(p.id)}><Icon.map /> Mapa</button>
+        <button class="tool" onClick={() => onShare(p)}><Icon.share /> Compartir</button>
+        <button class="tool" onClick={() => onResolve(p.id)}><Icon.check /> Ya se resolvió</button>
+        {mine && <button class="tool tool-danger" onClick={() => onDelete(p.id)}><Icon.trash /> Borrar</button>}
       </div>
     </article>
   );

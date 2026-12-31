@@ -24,6 +24,10 @@ export const ZONES = [
   'Fontana',
   'Barranqueras',
   'Corrientes capital',
+  'Paso de la Patria',
+  'San Cosme',
+  'Santa Ana de los Guácaras',
+  'Riachuelo',
   'Otra zona',
 ] as const;
 

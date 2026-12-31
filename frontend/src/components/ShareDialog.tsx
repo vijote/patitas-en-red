@@ -67,12 +67,12 @@ export function ShareDialog({ post, onClose, say }: Props) {
       <div class="share">
         <div class="share-head">
           <h2 id="share-title">Compartir el aviso {post.id}</h2>
-          <button class="btn btn-ghost share-x" onClick={() => dlg.current?.close()} aria-label="Cerrar">✕</button>
+          <button class="icon-btn" onClick={() => dlg.current?.close()} aria-label="Cerrar">✕</button>
         </div>
 
         <div class="share-btns">
-          <a class="btn btn-offer" href={shareWhatsappUrl(post)} target="_blank" rel="noopener">WhatsApp</a>
-          <button class="btn btn-stray" onClick={story} disabled={!blob}>
+          <a class="btn btn-wa" href={shareWhatsappUrl(post)} target="_blank" rel="noopener">WhatsApp</a>
+          <button class="btn btn-ig" onClick={story} disabled={!blob}>
             {blob ? 'Historia de Instagram' : 'Preparando imagen…'}
           </button>
         </div>

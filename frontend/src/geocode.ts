@@ -5,6 +5,10 @@ const CITY: Record<string, string> = {
   Fontana: 'Fontana, Chaco',
   Barranqueras: 'Barranqueras, Chaco',
   'Corrientes capital': 'Corrientes, Corrientes',
+  'Paso de la Patria': 'Paso de la Patria, Corrientes',
+  'San Cosme': 'San Cosme, Corrientes',
+  'Santa Ana de los Guácaras': 'Santa Ana de los Guácaras, Corrientes',
+  Riachuelo: 'Riachuelo, Corrientes',
 };
 
 /**

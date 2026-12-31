@@ -7,7 +7,7 @@ import type { Kind } from './types';
  * y la ciudad de Corrientes (Corrientes). Leaflet no recorta por provincia.
  * Orden: [sur, oeste] -> [norte, este]
  */
-export const BOUNDS = L.latLngBounds([-27.55, -59.1], [-27.37, -58.76]);
+export const BOUNDS = L.latLngBounds([-27.62, -59.1], [-27.25, -58.45]);
 
 // El servidor público de OSM sirve para desarrollo, pero su política de uso no
 // permite tráfico alto. Para producción: definir VITE_TILES_URL (y

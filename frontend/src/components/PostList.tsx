@@ -41,7 +41,7 @@ export function PostList({ posts, selectedId, ...rest }: Props) {
 
   return (
     <section aria-label="Avisos">
-      {posts.length === 0 && <p class="empty">No hay avisos con estos filtros.</p>}
+      {posts.length === 0 && <p class="empty">No hay avisos con estos filtros. Probá con otra búsqueda o tocá «Limpiar filtros».</p>}
       {posts.slice(0, shown).map((p) => (
         <PostCard
           key={p.id}
