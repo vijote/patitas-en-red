@@ -2,7 +2,7 @@ name = "patitas-en-red"
 compatibility_date = "2026-03-10"
 
 # Deploy como Worker con assets estáticos (frontend Vite).
-# Compilar antes de deployar: npm --prefix frontend run build
+# Compilar antes de deployar: npm run build
 [assets]
-directory = "./frontend/dist"
+directory = "./dist"
 not_found_handling = "single-page-application"

@@ -7,8 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "deploy": "npm run build && wrangler deploy --config ../wrangler.toml",
-    "deploy:dry": "npm run build && wrangler deploy --config ../wrangler.toml --dry-run"
+    "deploy": "npm run build && wrangler deploy --config wrangler.toml",
+    "deploy:dry": "npm run build && wrangler deploy --config wrangler.toml --dry-run"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

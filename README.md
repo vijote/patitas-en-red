@@ -8,34 +8,33 @@ sin crear cuenta. Pensada para usarse desde el celular.
 
 ```
 patitas-en-red/
-??? frontend/     Vite + Preact + TypeScript + Leaflet   (listo)
-??? backend/      API en Rust                            (pendiente)
-??? wrangler.toml Configuraci?n de Cloudflare Workers
+├── src/           Vite + Preact + TypeScript + Leaflet  (frontend, listo)
+├── public/        Assets estáticos
+├── backend/       API en Rust                            (pendiente)
+└── wrangler.toml  Configuración de Cloudflare Workers
 ```
 
 ## Frontend
 
 ```powershell
-cd frontend
 npm install
 npm run dev        # http://localhost:5173
-npm run build      # genera frontend/dist
+npm run build      # genera dist
 ```
 
-- La app consume la API real en `https://api.patitasenred.com.ar` (configurable con `VITE_API_URL`, ver `frontend/.env.example`).
+- La app consume la API real en `https://api.patitasenred.com.ar` (configurable con `VITE_API_URL`, ver `.env.example`).
 - En desarrollo también se puede usar un backend local: `VITE_API_URL=http://localhost:8080` (o ajustar el proxy en `vite.config.ts`).
 - Mapa: Leaflet con un rectángulo fijo que cubre las cuatro ciudades (`src/map.ts`).
-  Los tiles se configuran con `VITE_TILES_URL` (ver `frontend/.env.example`).
+  Los tiles se configuran con `VITE_TILES_URL` (ver `.env.example`).
 - Compartir en Instagram: la imagen de la historia se genera en el navegador (`src/share.ts`)
   sobre `public/story-bg.webp`. El puente y las huellas de la cabecera están en `src/assets/`.
 
 ## Deploy a Cloudflare Workers (Wrangler)
 
-El frontend se despliega como un Worker con assets est?ticos (sin servidor propio).
+El frontend se despliega como un Worker con assets estáticos (sin servidor propio).
 
 ```powershell
 # 1) Instalar dependencias (incluye wrangler)
-cd frontend
 npm install
 
 # 2) Autenticarse en Cloudflare (una vez)
@@ -49,14 +48,13 @@ Para probar localmente el build con Wrangler:
 
 ```powershell
 npm run build
-npx wrangler dev --config ../wrangler.toml
+npx wrangler dev --config wrangler.toml
 ```
 
 Notas:
-- La configuraci?n est? en `wrangler.toml` (assets en `frontend/dist`).
+- La configuración está en `wrangler.toml` (assets en `dist`).
 - `npm run deploy` compila el frontend y publica el Worker + assets con Wrangler.
-- Tambi?n pod?s correr desde la ra?z: `npm --prefix frontend run build && npx wrangler deploy`.
-- Si necesit?s cambiar el nombre del Worker/dominio, edit? `name` en `wrangler.toml`.
+- Si necesitás cambiar el nombre del Worker/dominio, editá `name` en `wrangler.toml`.
 
 ## Contrato de API que espera el frontend
 
@@ -69,7 +67,7 @@ Notas:
 
 Un job del backend borra definitivamente las bajas cada 24 h.
 
-Modelo de aviso (`Post`, ver `frontend/src/types.ts`):
+Modelo de aviso (`Post`, ver `src/types.ts`):
 
 ```json
 {
